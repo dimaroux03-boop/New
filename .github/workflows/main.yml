@@ -12,6 +12,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Extract project
+        run: |
+          unzip -o ForceCleaner-11-fixed.zip -d source
+          FILE=$(find source -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)
+          if [ -z "$FILE" ]; then
+            echo "Gradle project not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$FILE")" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -35,10 +45,12 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
-        run: gradle :app:clean :app:assembleDebug --no-build-cache --stacktrace
+        run: |
+          cd "$PROJECT_DIR"
+          gradle :app:clean :app:assembleDebug --no-build-cache --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: Force-Cleaner-11-NEW
-          path: app/build/outputs/apk/debug/*.apk
+          path: source/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
